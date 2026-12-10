@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2IDA KRILLION</title>
+<style>
+:root{--bg:#0d0b16;--panel:#171426;--panel2:#211b35;--purple:#9b7cff;--pink:#ff72c6;--text:#f7f4ff;--muted:#b8b0ce;--line:#342b4e;--green:#75e0b1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#261943 0,#0d0b16 55%);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{max-width:900px;margin:auto;padding:24px 16px 56px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px}.logo{font-weight:1000;letter-spacing:1.4px;font-size:clamp(22px,5vw,34px)}.logo span{color:var(--purple)}.tag{border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 10px;font-size:12px}
+.card{background:linear-gradient(145deg,rgba(33,27,53,.96),rgba(20,17,32,.98));border:1px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 16px 60px #0003;margin-bottom:16px}
+h1,h2,h3,p{margin-top:0}h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin-bottom:12px}h2{font-size:23px}p{color:var(--muted)}.eyebrow{color:var(--pink);font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:180px}label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:12px;background:#100d1b;color:var(--text);padding:13px;font:inherit;outline:none}input:focus,textarea:focus{border-color:var(--purple)}button{border:0;border-radius:12px;padding:13px 17px;font:inherit;font-weight:800;cursor:pointer;background:var(--purple);color:#100b1b;transition:transform .12s}button:hover{transform:translateY(-1px)}button.secondary{background:#2c2541;color:var(--text);border:1px solid var(--line)}button.pink{background:var(--pink)}button:disabled{opacity:.4;cursor:not-allowed;transform:none}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.actions button{flex:1}.hidden{display:none!important}.bigcode{font-size:34px;letter-spacing:8px;font-weight:900;color:var(--purple)}.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--muted);font-size:12px}.question{font-size:clamp(25px,5vw,38px);font-weight:900;line-height:1.12;margin:16px 0 22px}.timer{height:8px;background:#302742;border-radius:9px;overflow:hidden;margin:14px 0 20px}.timer div{height:100%;width:100%;background:linear-gradient(90deg,var(--purple),var(--pink));transition:width .25s}.scoreline{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.scoreline:last-child{border:0}.rank{color:var(--pink);font-weight:900;margin-right:10px}.answer{background:#100d1b;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;gap:12px}.answer small{color:var(--muted)}.notice{font-size:12px;color:var(--muted);margin-top:18px}.status{color:var(--green);font-size:13px;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.actions button{min-width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="logo">2IDA <span>KRILLION</span></div><div class="tag">KLASSESPESIAL · BETA</div></header>
+
+<section id="home" class="card">
+<div class="eyebrow">Hvor sjeldent er svaret ditt?</div>
+<h1>Alle kjenner klassen.<br><span style="color:var(--purple)">Men hvem kjenner detaljene?</span></h1>
+<p>Interne øyeblikk, klasselegender og svar ingen andre tenker på.</p>
+<div class="grid">
+<div><label for="playerName">Ditt visningsnavn</label><input id="playerName" maxlength="20" placeholder="F.eks. Alex"></div>
+<div><label for="roomCode">Romkode (demo)</label><input id="roomCode" maxlength="6" placeholder="2IDA26"></div>
+</div>
+<div class="actions"><button onclick="joinGame()">Bli med i demo</button><button class="secondary" onclick="showHost()">Opprett / rediger spørsmål</button></div>
+<p class="notice">Dette er en klikkbar første prototype som kjører i nettleseren. Flere spillere på ulike mobiler krever en delt backend, som er neste byggetrinn.</p>
+</section>
+
+<section id="lobby" class="card hidden">
+<div class="eyebrow">Lobby · Demo</div><h2>Du er med!</h2><p>Del romkoden med de andre. I denne prototypen simuleres resten av spillerne lokalt.</p>
+<div class="bigcode" id="shownCode">2IDA26</div>
+<div class="row"><div><span class="pill" id="playerPill">1 spiller</span></div><div><span class="pill">6 spørsmål i demo</span></div></div>
+<div class="actions"><button onclick="startRound()">Start runde →</button><button class="secondary" onclick="goHome()">Tilbake</button></div>
+</section>
+
+<section id="host" class="card hidden">
+<div class="eyebrow">Vertens kontrollpanel</div><h2>Lag egne spørsmål</h2><p>Legg inn spørsmål om klassen. Ett spørsmål per runde fungerer best.</p>
+<label for="newQuestion">Spørsmål</label><textarea id="newQuestion" rows="2" maxlength="180" placeholder="F.eks. Nevn et legendarisk øyeblikk fra 2IDA"></textarea>
+<div class="row"><div><label for="seconds">Svartid</label><select id="seconds"><option value="15">15 sekunder</option><option value="20" selected>20 sekunder</option><option value="30">30 sekunder</option></select></div><div><label for="category">Kategori</label><select id="category"><option>Klasselegender</option><option>Interne jokes</option><option>Hvem i klassen?</option><option>Skoleøyeblikk</option></select></div></div>
+<div class="actions"><button onclick="addQuestion()">Legg til spørsmål</button><button class="secondary" onclick="showHome()">Ferdig</button></div>
+<h3 style="margin-top:24px">Spørsmålene dine</h3><div id="questionList"></div>
+<p class="notice">Tips: Bruk spørsmål som er morsomme uten å henge ut noen. For «hvem i klassen»-spørsmål, hold det vennlig.</p>
+</section>
+
+<section id="play" class="card hidden">
+<div class="row"><span class="pill" id="roundNo">RUNDE 1</span><span class="pill" id="categoryPill">Klasselegender</span></div>
+<div class="timer"><div id="timerBar"></div></div>
+<div style="display:flex;justify-content:space-between;color:var(--muted);font-size:13px"><span id="timerText">20 sekunder igjen</span><span id="submitted">0 svar sendt</span></div>
+<div class="question" id="questionText"></div>
+<label for="answerInput">Skriv det første svaret du tenker på</label><input id="answerInput" maxlength="120" placeholder="Skriv svaret ditt…" onkeydown="if(event.key==='Enter')submitAnswer()">
+<div class="actions"><button id="submitBtn" onclick="submitAnswer()">Send svar</button><button class="secondary" onclick="reveal()">Avslør svar (demo)</button></div>
+<p class="notice">I den ferdige flerspillerversjonen låses svar når tiden er ute. Denne demoen lar deg avsløre manuelt.</p>
+</section>
+
+<section id="results" class="card hidden">
+<div class="eyebrow">Svarene er inne</div><h2 id="resultTitle">Hvilke svar var sjeldne?</h2><p id="resultSub">Unike svar får flest poeng.</p>
+<div id="answers"></div>
+<div class="actions"><button onclick="nextRound()">Neste spørsmål →</button><button class="secondary" onclick="showScores()">Poengtavle</button></div>
+</section>
+
+<section id="scores" class="card hidden">
+<div class="eyebrow">2IDA leaderboard</div><h2>Poengtavle</h2><div id="scoreList"></div>
+<div class="actions"><button onclick="nextRound()">Fortsett spillet →</button><button class="secondary" onclick="goHome()">Til start</button></div>
+</section>
+<footer class="notice">2IDA KRILLION · Uoffisiell klasseprototype · Ikke tilknyttet Krillion.io</footer>
+</main>
+<script>
+const demoQuestions=[
+{q:"Nevn et legendarisk øyeblikk fra 2IDA",cat:"Klasselegender",seconds:20},
+{q:"Hva er en setning en lærer sier hele tiden?",cat:"Skoleøyeblikk",seconds:20},
+{q:"Nevn en intern joke som bare 2IDA forstår",cat:"Interne jokes",seconds:20},
+{q:"Hvem i klassen hadde overlevd lengst på en øde øy?",cat:"Hvem i klassen?",seconds:20},
+{q:"Nevn noe uventet som har skjedd i gymmen",cat:"Klasselegender",seconds:20},
+{q:"Nevn en ting som minner deg umiddelbart om klassen",cat:"Interne jokes",seconds:20}
+];
+let questions=[...demoQuestions],idx=0,player="",code="2IDA26",timer=null,left=20,answers=[],scores={},submitted=false;
+function show(id){["home","lobby","host","play","results","scores"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id))}
+function joinGame(){player=document.getElementById("playerName").value.trim()||"Spiller 1";code=(document.getElementById("roomCode").value.trim()||"2IDA26").toUpperCase();document.getElementById("shownCode").textContent=code;document.getElementById("playerPill").textContent="1 spiller · "+player;scores[player]=scores[player]||0;show("lobby")}
+function showHost(){renderQuestions();show("host")}function showHome(){show("home")}function goHome(){clearInterval(timer);show("home")}
+function addQuestion(){let q=document.getElementById("newQuestion").value.trim();if(!q){alert("Skriv inn et spørsmål først.");return}questions.push({q,cat:document.getElementById("category").value,seconds:Number(document.getElementById("seconds").value)});document.getElementById("newQuestion").value="";renderQuestions()}
+function renderQuestions(){document.getElementById("questionList").innerHTML=questions.map((q,i)=>`<div class="answer"><div><b>${i+1}. ${esc(q.q)}</b><br><small>${esc(q.cat)} · ${q.seconds}s</small></div><button class="secondary" style="flex:0 0 auto;padding:7px 10px" onclick="removeQuestion(${i})">Fjern</button></div>`).join("")}
+function removeQuestion(i){if(questions.length<=1){alert("Behold minst ett spørsmål.");return}questions.splice(i,1);renderQuestions()}
+function startRound(){if(idx>=questions.length)idx=0;answers=[];submitted=false;left=questions[idx].seconds;document.getElementById("questionText").textContent=questions[idx].q;document.getElementById("categoryPill").textContent=questions[idx].cat;document.getElementById("roundNo").textContent=`RUNDE ${idx+1} / ${questions.length}`;document.getElementById("answerInput").value="";document.getElementById("answerInput").disabled=false;document.getElementById("submitBtn").disabled=false;document.getElementById("submitted").textContent="0 svar sendt";show("play");drawTimer();clearInterval(timer);timer=setInterval(()=>{left--;drawTimer();if(left<=0){clearInterval(timer);document.getElementById("timerText").textContent="Tiden er ute!";document.getElementById("answerInput").disabled=true;document.getElementById("submitBtn").disabled=true}},1000)}
+function drawTimer(){document.getElementById("timerText").textContent=left+" sekunder igjen";document.getElementById("timerBar").style.width=(left/questions[idx].seconds*100)+"%"}
+function submitAnswer(){if(submitted)return;let a=document.getElementById("answerInput").value.trim();if(!a){alert("Skriv inn et svar først.");return}answers.push({name:player,answer:a});submitted=true;document.getElementById("submitted").textContent="Svar sendt ✓";document.getElementById("submitBtn").disabled=true;document.getElementById("answerInput").disabled=true;document.getElementById("submitBtn").textContent="Sendt ✓"}
+function reveal(){clearInterval(timer);let mine=document.getElementById("answerInput").value.trim();if(mine&&!submitted){answers.push({name:player,answer:mine});submitted=true}const norm=s=>s.toLowerCase().trim().replace(/[.,!?]/g,"").replace(/\s+/g," ");let counts={};answers.forEach(a=>counts[norm(a.answer)]=(counts[norm(a.answer)]||0)+1);let sorted=[...answers].sort((a,b)=>counts[norm(a.answer)]-counts[norm(b.answer)]);let points={};sorted.forEach(a=>{let n=counts[norm(a.answer)];points[a.name]=(points[a.name]||0)+(n===1?3:Math.max(0,2-n))});Object.entries(points).forEach(([n,p])=>scores[n]=(scores[n]||0)+p);document.getElementById("resultSub").textContent="Demo-regel: unikt svar = 3 poeng; gjentatt svar = 1 poeng.";document.getElementById("answers").innerHTML=sorted.length?sorted.map(a=>`<div class="answer"><div><b>${esc(a.answer)}</b><br><small>${esc(a.name)} · ${counts[norm(a.answer)]===1?"Unikt svar":"Gjentatt "+counts[norm(a.answer)]+"×"}</small></div><strong>+${points[a.name]||0}</strong></div>`).join(""):'<p>Ingen svar ble sendt inn.</p>';show("results")}
+function nextRound(){idx++;if(idx>=questions.length){showScores()}else startRound()}
+function showScores(){document.getElementById("scoreList").innerHTML=Object.entries(scores).sort((a,b)=>b[1]-a[1]).map(([n,s],i)=>`<div class="scoreline"><div><span class="rank">#${i+1}</span>${esc(n)}</div><b>${s} poeng</b></div>`).join("")||"<p>Ingen poeng ennå.</p>";show("scores")}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+renderQuestions();
+</script>
+</body></html>
